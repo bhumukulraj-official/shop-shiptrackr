@@ -25,11 +25,17 @@ Quote line items on the studio API use rupees.
 - Payments are separate from the M1–M3 delivery gates.
 
 ## Left out of this price
-Universal carrier coverage, guaranteed real-time updates, upsell recommendation engine. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification.
+Carrier/AfterShip-style aggregation, universal carrier coverage, guaranteed real-time updates and an upsell recommendation engine. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification.
 
 ## Still open before a quote is sent
-- Tax inclusive or exclusive
-- Revisions included
-- Whether a contract signature is required
-- Quote valid-until date
-- Warranty, support, cancellation and IP terms
+
+| Item | Owner | Status | Due gate / build impact |
+|---|---|---|---|
+| ST-01 Shopify app/store/minimal scopes/HMAC/webhook version | Client owner + provider | Open — blocker | M1; blocks connection/tracking |
+| ST-02 verification-token format/entropy/signing/expiry/revocation | Client owner + Studio lead | Open — blocker | M1; blocks lookup |
+| ST-03 Shopify fulfillment/tracking fields/status mapping/freshness | Client owner | Open — blocker | M1; blocks tracking |
+| ST-04 branding/theme assets and page content | Client owner | Open — blocker | M1/M2; blocks page |
+| ST-05 recommended-product selection/ordering/unavailable behavior | Client owner | Open — blocker | M2; blocks recommendations |
+| ST-07 acceptance signatory and order/fulfillment fixtures | Client owner | Open — blocker | M2/M3; blocks acceptance |
+| ST-06 Shopify-only tracking at ₹27,500; carrier/AfterShip aggregation and universal/real-time claims are later | Studio lead + Client owner | Resolved for this pilot | Written in PRD/SCOPE/architecture |
+| ST-08 tax inclusive/exclusive, revisions, contract signature, quote validity, warranty, support, cancellation and IP | Studio lead + Client owner | Open — commercial gate | Blocks quote/contract |

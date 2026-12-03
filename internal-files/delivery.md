@@ -9,12 +9,13 @@ Current description: proposed ShipTrackr pilot for Shopify D2C Brand
 |---|---|---|---|
 | M1 — scope feasibility | F1 inputs, sample data, access/permissions and provider sandbox success | Owner approves bounded scope and baseline fixtures | pending |
 | M2 — reviewable pilot | Demonstrate F1–F4 and failure handling on staging | Owner reviews artifacts and requests in-scope corrections | pending |
-| M3 — handover | Acceptance tests, repository/export, deployment instructions and restore evidence | Named signatory records final acceptance | pending |
+| M3 — handover | Acceptance tests, repository/export, deployment instructions, order/tracking and restore evidence | Named signatory records final acceptance | pending |
 
 ## Go / no-go
-- Never expose orders through sequential identifiers.
-- Carrier freshness is provider-dependent.
-- Validate Shopify webhook HMAC.
+- Never expose orders through sequential identifiers. Verification tokens are non-sequential, scoped and expiring.
+- Shipment status uses only Shopify-provided fields. Carrier freshness is provider-dependent and stated on the page.
+- Validate Shopify webhook HMAC. No carrier API is called and no universal/real-time claim is made.
+- Carrier/AfterShip aggregation requires a later written change request.
 
 ## Fill in after completion
 - Repository URL:

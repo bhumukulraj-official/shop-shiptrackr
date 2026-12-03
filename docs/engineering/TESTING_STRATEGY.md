@@ -1,33 +1,36 @@
 # Testing and acceptance — ShipTrackr
 
-Proposed plan; **no tests have been executed and no acceptance passed**.
+Status: **cases defined; execution not yet recorded**. Use an approved Shopify development store and synthetic orders/fulfillments. Every case needs fixture, environment, result, timestamp, reviewer and sanitized evidence.
 
-## Feature traceability
-| Test / requirement | Scenario | Expected evidence |
-|---|---|---|
-| AT-01 / F1 | Connect one Shopify store with minimal read scopes | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-02 / F2 | Lookup orders with verification token | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-03 / F3 | Show branded shipment status from available provider data | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-04 / F4 | Display manually configured recommended products | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
+## Feature acceptance cases
 
-## Domain-specific review
-- Verify the exact sequence `ordered → fulfilled → in_transit → delivered_or_exception` on approved fixtures, including a rejected/failed branch; record actual transition guards in implementation tests.
-- Validate the entity relationships in ARCHITECTURE.md: deleting or editing one order cannot corrupt related shipment records; archived records follow the agreed retention policy.
-- Review each product-specific constraint below with a named business owner, not only a developer:
-- Never expose orders through sequential identifiers.
-- Carrier freshness is provider-dependent.
-- Validate Shopify webhook HMAC.
+| ID | Feature | Pass case | Fail case |
+|---|---|---|---|
+| ST-F1-P / ST-F1-F | Connect Shopify store | **Pass:** the approved store authorizes with minimal read scopes and verified webhook/HMAC; store/scope/status is recorded. | **Fail:** denied scope, expired token, invalid HMAC or failed subscription leaves the store inactive with sanitized retry guidance; worker cannot connect; cross-store access is denied. |
+| ST-F2-P / ST-F2-F | Token order lookup | **Pass:** a valid unexpired token scoped to one order/store shows only that order's branded page. | **Fail:** invalid/expired/mismatched token, sequential order ID or another store's token returns a generic denial and no order details; rate limits apply; no order list is exposed. |
+| ST-F3-P / ST-F3-F | Branded Shopify status | **Pass:** approved Shopify fulfillment/tracking fields map to the expected branded status with source and last-updated wording. | **Fail:** missing/stale data shows a truthful state and never invents carrier status; webhook failure is retryable; customer cannot alter status; cross-store data is denied; no carrier API is called. |
+| ST-F4-P / ST-F4-F | Recommended products | **Pass:** manually configured published store products render in the approved order with valid links. | **Fail:** invalid/unavailable/cross-store product is omitted with an operator warning and the tracking page still renders; no recommendations hides the block; customer/worker cannot change configuration. |
 
-## Automated checks before release
-- Unit: validation boundaries, state guards, deterministic totals/rules and timezone-sensitive dates. Financial units must survive save/read/export without a 100x error.
-- Integration: DB constraints, provider sandbox request/response mapping, denied OAuth scope, timeout/rate limit and expired credentials. No mock-only “production ready” claim.
-- Retry/concurrency: resend one input/event twice, crash after persistence and retry, then prove no duplicate irreversible action. Test concurrent requests to a scarce slot/stock/ticket when applicable.
-- Access control: anonymous user denied on private routes; user A cannot read/update user B objects; operator access cannot disclose secrets. Worker-only configuration permissions tested instead of irrelevant signup tests.
-- Abuse: oversize/malformed upload, injected HTML/script, prompt injection for AI paths, invalid webhook signature and unsafe URLs where those surfaces exist.
-- End-to-end: approved fixture through F1–F4 to final visible artifact/history; UI loading/empty/error/retry states and keyboard/mobile checks where UI exists.
+## State, webhook and freshness checks
 
-## Operational acceptance
-Deploy staging, run smoke test, restore backup into isolated storage/database and verify one representative record/artifact. Validate error notifications without posting private data. Record tested provider sandbox versus production clearly, with consent for any production test transaction.
+- Verify every transition in `PILOT_SPEC.md` §"State and action rules", including no fulfillment, unknown/stale status, delivered/exception and token expiry/revocation.
+- Replay Shopify webhooks and confirm no duplicate shipment or state regression; verify raw-payload HMAC handling.
+- Test the exact Shopify field mapping and confirm the page's source/last-updated wording matches the fixture; no universal/real-time claim appears.
+- Confirm token entropy/format, expiry, revocation and rate limiting; sequential IDs cannot enumerate orders.
+
+## Security and operational checks
+
+- Customer cannot access another order/store or configuration; worker cannot change store/recommendations; merchant cannot access another store.
+- Logs/exports exclude Shopify tokens, verification tokens and unapproved order/customer fields; token hashes are not reversible.
+- Staging smoke, backup restore and one representative order/fulfillment/tracking-page verification are recorded before M3. Shopify test versus live evidence is labelled.
 
 ## Release gate / evidence register
-No unresolved critical/high security or data-loss defects; business owner approves F1–F4 and exclusions. Record test ID, fixture, environment, result, timestamp, sanitized screenshot/log and reviewer in the actual handover. All current results are **NOT RUN**. Numeric load/accuracy targets require agreed representative samples; no benchmark is invented here.
+
+No unresolved critical/high security, order-enumeration or data-loss defect is accepted. The business owner approves F1–F4, token/field/freshness policy and exclusions. All current results are **NOT RUN**.
+
+| Evidence item | Required record |
+|---|---|
+| Test execution | Test ID, fixture ID, environment, result, timestamp and reviewer |
+| Tracking evidence | Shopify field fixture, mapped status, source/last-updated wording and sanitized page result |
+| Access evidence | Token scope/expiry/revocation, denied enumeration and webhook replay result |
+| Handover | Accepted limitations, credential/retention owner and client signatory |

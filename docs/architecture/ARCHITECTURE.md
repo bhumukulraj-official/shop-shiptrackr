@@ -1,40 +1,51 @@
 # Architecture — ShipTrackr
 
-Status: approved minimal design. No source code, migrations or runtime behavior is claimed to exist.
+Status: proposed minimal design for the ₹27,500 bounded pilot. No source code, migrations or runtime behavior is claimed to exist. Explicit decisions are in `ADR.md`.
 
 ## Deployment shape and modules
-**Next.js full-stack application with server-side domain modules.** Prefer one deployable business backend to keep the ₹27,500 envelope realistic. The list originally suggests: `Next.js, Shopify API, Node.js, Tailwind`. Select maintained supported versions during implementation; do not freeze Next.js 14 or particular AI model names merely because the idea list mentions them.
 
-Modules: identity/configuration → order, shipment, tracking → provider adapters → audit/error handling. UI requests pass through server-side validation and domain permissions before database writes or provider calls. For a worker-only tool, configuration uses an operator-only file/environment, not unnecessary registration screens.
+**One Next.js full-stack application with one Shopify integration.** Modules: merchant identity/store connection → verified Shopify webhook/sync → approved order/fulfillment field mapping → verification-token lookup → branded tracking page → manual recommended products → audit/error handling. Every mutation passes server-side validation and store-scope authorization. No carrier/AfterShip adapter exists.
 
-Data flow: authorized input → validation/limits → persist minimal record → apply domain logic → human review where required → authorized external action/export → persisted outcome. Slow external operations use a bounded job table/worker where necessary. Start with cron or Postgres-backed job records; add Redis/BullMQ only if workflow concurrency/retry demands justify the extra service (the workflow-builder idea may warrant it after measurement).
+Data flow: Shopify order/fulfillment webhook or approved read → HMAC/scope validation → idempotent shipment update → token-gated branded page → source/last-updated wording. Webhook processing is idempotent and retryable; page rendering is synchronous. Missing/stale data is shown honestly and never replaced with an invented carrier status.
 
-## Conceptual data model
-- `Store(shopDomain,tokenRef)`
-- `Shipment(orderId,carrier,status)`
-- `TrackingAccess(orderId,tokenHash,expiresAt)`
-- Add stable IDs, created/updated timestamps and owner/business scope to persisted entities; keep personal fields only when required.
-- Job/Event when asynchronous: id, sourceEventId (unique per provider), entityId, state, attempts, nextAttemptAt and sanitized lastError. Replaying the same event must not duplicate an external effect.
-- AuditEntry: actor, action, resource, timestamp, outcome; redact tokens and sensitive bodies.
+## Conceptual data model and access
 
-Storage proposal: **PostgreSQL for business records and job/event state**. Objects are private by default and referenced by key; downloads require authorized expiring links. DB foreign keys and indexes are to be implemented after entity/volume approval, not presumed present. Enforce relationship ownership and unique provider IDs. Store financial values as integer paise with currency; choose exact decimal arithmetic for rates/quantities, and define rounding before invoice/royalty/calorie-independent calculations.
+- `Store(id,businessId,shopDomain,tokenRef,scopes,status,connectedAt)` — Merchant read/write; Worker read. Unique approved shop.
+- `OrderRef(id,storeId,providerOrderId,orderReference,status,lastSyncedAt)` — Merchant read; Worker create/update; Customer access only through valid token.
+- `Shipment(id,orderRefId,carrier,trackingRef,status,sourceFields,lastUpdatedAt)` — Merchant read; Worker create/update from approved Shopify fields; Customer read own via token.
+- `TrackingAccess(id,orderRefId,tokenHash,expiresAt,revokedAt)` — Merchant read/revoke; Worker create; Customer access with valid token only. Token is hashed and scoped to one order/store.
+- `RecommendedProduct(id,storeId,productHandle,displayOrder,text,status)` — Merchant read/write; Worker read; Customer read published only.
+- `ProviderEvent(id,storeId,providerEventId,payloadHash,processedAt)` — Worker create; unique provider event ID.
+- `AuditEntry(actor,action,resource,timestamp,outcome)` — Merchant read; service append. Redact tokens and customer/order fields.
+
+All entities carry stable IDs, business/store scope and created/updated timestamps. Foreign keys prevent cross-store/order/shipment/token relationships. Only approved Shopify fields are stored, with source/last-updated metadata. Exact indexes/retention are implemented after ST-01 to ST-05 close.
 
 ## State flow and invariants
+
 `ordered → fulfilled → in_transit → delivered_or_exception`
 
-Reject actions that do not apply to the current state; use a version/transaction guard on competing mutations. A failed provider action preserves retryable state and visible failure evidence. Finished/approved financial or contractual outputs are versioned rather than silently overwritten. No public publication or irreversible write is triggered merely by displaying a preview.
+- Verified Shopify order/fulfillment sync: `ordered → fulfilled` when Shopify reports fulfillment; no fulfillment remains `ordered`.
+- Shopify tracking status mapping: `fulfilled → in_transit` only when the approved Shopify field indicates it; no carrier API is called.
+- Shopify delivered/exception mapping: `in_transit → delivered_or_exception`; unknown/stale data remains visible with last-updated wording and does not invent a status.
+- Webhook replay uses the provider event ID and cannot duplicate or regress a shipment state.
+- Token expiry/revocation denies access without changing the underlying order/shipment record.
+
+Reject actions that do not apply to the current state and use version/transaction guards on competing mutations. A failed webhook/sync preserves retryable state and visible evidence. No public page or preview changes shipment state.
 
 ## Security and privacy model
-- Default single-business scope. Every resource query checks ownership/membership; role checking alone is insufficient. Explicitly public pages expose only publishable fields.
-- Operator authentication: use one maintained auth mechanism with secure sessions/CSRF protection as applicable. If worker-only, restrict OS/service account and configuration access instead. No phone OTP requirement without a real user need.
-- Store secrets on the server/environment; encrypt long-lived provider tokens and rotate on handover. HTTPS; never ship a service key to browser JavaScript.
-- Validate file type/size and identifiers; sanitize rendered rich text; parameterize DB access; rate-limit public entry points; avoid private-network URL fetching and revalidate redirects/DNS for any URL ingestion.
-- Validate provider webhook signature over the required raw payload; reject stale/replayed events when supported; persist before acknowledging when reliable processing requires it.
-- Use test data before production. Agree retention/deletion, access logs, backup retention and third-party processing consent with the client. Do not put original client screenshots/data in public portfolios.
+
+- Single-store scope. Every store, order, shipment, token and recommendation query checks store ownership; public routes expose only the token-gated tracking page and published recommendations.
+- Use maintained merchant auth with secure sessions. Customers receive random/signed, short-lived tokens scoped to one order/store; only token hashes are stored. Sequential IDs are never authorization.
+- Verify Shopify HMAC over the required raw payload, reject stale/replayed events when supported, and persist before acknowledging. Rate-limit public lookup.
+- Store Shopify tokens server-side as encrypted secret references and rotate at handover. Validate shop domain, token, product handles and field values; sanitize rendered branding/text.
+- Record audit entries for connection, sync, token issue/revoke, configuration and denied attempts; redact tokens and customer/order fields from logs.
+- Use Shopify development stores and synthetic orders until production approval. Agree retention/backup and provider terms before live orders.
 
 ## Product-specific safety / design decisions
-- Never expose orders through sequential identifiers.
-- Carrier freshness is provider-dependent.
-- Validate Shopify webhook HMAC.
 
-These are proposed guardrails, not signed ADRs. Full OpenAPI, database DDL, exhaustive state diagrams and vendor-specific code contracts are intentionally deferred until approved scope/provider access.
+- Sequential order IDs are never sufficient for access; verification tokens are scoped and expiring.
+- Shipment status uses only Shopify-provided fields; freshness is provider-dependent and stated.
+- No carrier API is called and no universal/real-time claim is made.
+- Carrier/AfterShip aggregation is a later-phase decision.
+
+These decisions are recorded with Status, Context, Decision and Consequences in `ADR.md`.

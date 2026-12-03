@@ -27,10 +27,10 @@
       "flexible": false
     },
     "requirements": [
-      "F1: Connect one Shopify store with minimal read scopes.",
-      "F2: Lookup orders with verification token.",
-      "F3: Show branded shipment status from available provider data.",
-      "F4: Display manually configured recommended products."
+      "F1: Connect one Shopify store with minimal read scopes and verified webhooks/HMAC.",
+      "F2: Look up orders with a non-sequential, expiring verification token scoped to one order/store.",
+      "F3: Show branded shipment status from approved Shopify fields with source and last-updated/freshness wording.",
+      "F4: Display manually configured, published recommended products from the same store."
     ],
     "timeline": null
   },
@@ -84,7 +84,7 @@
     "revisionsIncluded": null,
     "requiresContract": null,
     "validUntil": null,
-    "excludedScope": "Universal carrier coverage, guaranteed real-time updates, upsell recommendation engine. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification."
+    "excludedScope": "Carrier/AfterShip-style aggregation, universal carrier coverage, guaranteed real-time updates and an upsell recommendation engine. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification."
   },
   "delivery": {
     "status": "not_started",
@@ -107,15 +107,16 @@
       {
         "id": "M3",
         "name": "M3 — handover",
-        "evidence": "Acceptance tests, repository/export, deployment instructions and restore evidence",
+        "evidence": "Acceptance tests, repository/export, deployment instructions, order/tracking and restore evidence",
         "clientApproval": "Named signatory records final acceptance",
         "status": "pending"
       }
     ],
     "goNoGo": [
-      "Never expose orders through sequential identifiers.",
-      "Carrier freshness is provider-dependent.",
-      "Validate Shopify webhook HMAC."
+      "Never expose orders through sequential identifiers. Verification tokens are non-sequential, scoped and expiring.",
+      "Shipment status uses only Shopify-provided fields. Carrier freshness is provider-dependent and stated on the page.",
+      "Validate Shopify webhook HMAC. No carrier API is called and no universal/real-time claim is made.",
+      "Carrier/AfterShip aggregation requires a later written change request."
     ],
     "repositoryUrl": null,
     "deploymentUrl": null,
