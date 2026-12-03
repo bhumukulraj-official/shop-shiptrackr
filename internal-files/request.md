@@ -14,15 +14,15 @@ ShipTrackr - Branded Order Tracking Page
 Shopify default tracking looks cheap, no brand. The original business claims are supplied assumptions, not independently validated market statistics.
 
 ## Build concept
-Shopify order tracking with upsells (like AfterShip).
+one Shopify store, verified order lookup and a branded tracking page using only Shopify fulfillment/tracking fields, plus manually configured recommendations. Carrier aggregation is a later priced phase.
 
 **Delivery review (proposed, not client-approved):** the ₹27,500 pilot uses only Shopify-provided fulfillment/tracking fields, verified order lookup and manually configured recommended products. Carrier/AfterShip-style aggregation and universal or guaranteed real-time coverage are a later priced phase requiring written client re-scope.
 
 ## Requirements
-- **F1:** Connect one Shopify store with minimal read scopes and verified webhooks/HMAC.
-- **F2:** Look up orders with a non-sequential, expiring verification token scoped to one order/store.
-- **F3:** Show branded shipment status from approved Shopify fields with source and last-updated/freshness wording.
-- **F4:** Display manually configured, published recommended products from the same store.
+- **F1:** One Shopify store with minimal read scopes and verified webhooks/HMAC.
+- **F2:** Customer order lookup using a non-sequential, expiring verification token scoped to one order/store.
+- **F3:** Branded tracking page using only Shopify-provided fulfillment/tracking fields, with source and last-updated/freshness wording.
+- **F4:** Manually configured, published recommended products from the same store.
 
 ## Budget the request would carry
 - Proposed: ₹27,500
