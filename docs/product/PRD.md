@@ -1,6 +1,6 @@
 # Product requirements — ShipTrackr
 
-Status: approved for build. Budget envelope: ₹10,000.
+Status: approved for build. Budget envelope: ₹27,500.
 
 ## Business problem
 Shopify default tracking looks cheap, no brand. The original business claims are supplied assumptions, not independently validated market statistics.

@@ -23,8 +23,8 @@ Shopify order tracking with upsells (like AfterShip).
 - **F4:** Display manually configured recommended products.
 
 ## Budget the request would carry
-- Proposed: ₹10,000
-- Same amount in paise for `POST /requests`: 1000000
+- Proposed: ₹27,500
+- Same amount in paise for `POST /requests`: 2750000
 - Currency: INR
 - Flexible: no, until a client negotiates
 - Deadline: not set
